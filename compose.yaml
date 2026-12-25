@@ -1,8 +1,10 @@
-version: "3"
 services:
   pyspark:
-    image: "jupyter/all-spark-notebook"
-    volumes: 
+    image: quay.io/jupyter/pyspark-notebook:spark-3.5.3
+    working_dir: /home/jovyan/code
+    environment:
+      PYTHONPATH: /home/jovyan/code
+    volumes:
       - ./:/home/jovyan/code
     ports:
-      - 8888:8888
+      - "8888:8888"
