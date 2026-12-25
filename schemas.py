@@ -1,12 +1,21 @@
+"""Schemas of the IMDb tables and one Spark data frame per table.
+
+The files are read from data/imdb next to this file, or from the folder in IMDB_DATA.
+"""
+import os
+from pathlib import Path
+
 from pyspark.sql import SparkSession
-from pyspark.sql.types import(
-    StructType, 
-    StructField, 
-    StringType, 
-    IntegerType, 
-    FloatType, 
-    BooleanType
+from pyspark.sql.types import (
+    BooleanType,
+    FloatType,
+    IntegerType,
+    StringType,
+    StructField,
+    StructType,
 )
+
+DATA_DIR = Path(os.environ.get("IMDB_DATA", Path(__file__).parent / "data" / "imdb"))
 
 spark = SparkSession.builder.appName("IMDB Data").getOrCreate()
 
@@ -70,12 +79,20 @@ name_basics_schema = StructType([
     StructField("knownForTitles", StringType(), True)
 ])
 
-data_frames = {
-    "title_basics": spark.read.option("delimiter", "\t").schema(title_basics_schema).csv("/data/imdb/title.basics.tsv.gz"),
-    "title_ratings": spark.read.option("delimiter", "\t").schema(title_ratings_schema).csv("/data/imdb/title.ratings.tsv.gz"),
-    "title_crew": spark.read.option("delimiter", "\t").schema(title_crew_schema).csv("/data/imdb/title.crew.tsv.gz"),
-    "title_akas": spark.read.option("delimiter", "\t").schema(title_akas_schema).csv("/data/imdb/title.akas.tsv.gz"),
-    "title_episode": spark.read.option("delimiter", "\t").schema(title_episode_schema).csv("/data/imdb/title.episode.tsv.gz"),
-    "title_principals": spark.read.option("delimiter", "\t").schema(title_principals_schema).csv("/data/imdb/title.principals.tsv.gz"),
-    "name_basics": spark.read.option("delimiter", "\t").schema(name_basics_schema).csv("/data/imdb/name.basics.tsv.gz")
+TABLES = {
+    "title_basics": title_basics_schema,
+    "title_ratings": title_ratings_schema,
+    "title_crew": title_crew_schema,
+    "title_akas": title_akas_schema,
+    "title_episode": title_episode_schema,
+    "title_principals": title_principals_schema,
+    "name_basics": name_basics_schema,
 }
+
+
+def read_table(name):
+    path = DATA_DIR / f"{name.replace('_', '.')}.tsv.gz"
+    return spark.read.option("delimiter", "\t").schema(TABLES[name]).csv(path.as_posix())
+
+
+data_frames = {name: read_table(name) for name in TABLES}
